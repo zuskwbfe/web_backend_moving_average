@@ -7,11 +7,15 @@ from core.current_user import CurrentUser, get_current_user, get_optional_user
 from db.session import get_db
 from models.like import Like
 from models.period import Period
-from schemas.period import LikeIn, LikeOut, PeriodDetail, PeriodFeed, PeriodPublish, PeriodTile
+from schemas.period import LikeIn, LikeOut, PeriodDetail, PeriodFeed, PeriodPublish, PeriodTile, PeriodPage
 from services.minio_service import MinioService, get_minio_service
+
+import math
+import time
 
 router = APIRouter(prefix="/api/periods", tags=["periods"])
 UNAUTHORIZED = {401: {"description": "Не авторизован"}}
+MAX_LIMIT = 100
 
 def _likes_count():
     return (
@@ -28,33 +32,56 @@ def _is_liked(user_id: int | None):
 
 @router.get(
     "",
-    response_model=list[PeriodTile],
-    summary="Список периодов",
-    description="Опубликованные периоды с фильтром по количеству дней. Доступно гостю; для гостя is_mine всегда 0.",
+    response_model=PeriodPage,
+    summary="Список периодов (пагинация)",
+    description=(
+        "Опубликованные периоды с фильтром по количеству дней и пагинацией. "
+        "Размер страницы ограничен: limit не больше 100. В ответе есть время запроса к БД query_ms. "
+        "Доступно гостю; для гостя is_mine всегда 0."
+    ),
 )
 async def list_periods(
     min_days: int | None = Query(None, ge=0, description="Минимальное количество дней"),
+    page: int = Query(1, ge=1, description="Номер страницы, с 1"),
+    limit: int = Query(20, ge=1, le=MAX_LIMIT, description="Периодов на странице, не больше 100"),
     user: CurrentUser | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Period, _likes_count().label("likes_count")).where(Period.status == "published")
+    conditions = [Period.status == "published"]
     if min_days is not None:
-        stmt = stmt.where(Period.days_count >= min_days)
-    stmt = stmt.order_by(Period.order_number, Period.id)
+        conditions.append(Period.days_count >= min_days)
 
+    stmt = (
+        select(Period, _likes_count().label("likes_count"))
+        .where(*conditions)
+        .order_by(Period.order_number, Period.id)
+        .limit(limit)
+        .offset((page - 1) * limit)
+    )
+
+    started = time.perf_counter()
     rows = (await db.execute(stmt)).all()
-    return [
-        {
-            "id": period.id,
-            "title": period.title,
-            "days_count": period.days_count,
-            "image_url": period.image_url,
-            "likes_count": likes_count,
-            "is_mine": int(user is not None and period.creator_id == user.id),
-        }
-        for period, likes_count in rows
-    ]
+    total = (await db.execute(select(func.count()).select_from(Period).where(*conditions))).scalar_one()
+    query_ms = round((time.perf_counter() - started) * 1000, 2)
 
+    return {
+        "items": [
+            {
+                "id": period.id,
+                "title": period.title,
+                "days_count": period.days_count,
+                "image_url": period.image_url,
+                "likes_count": likes_count,
+                "is_mine": int(user is not None and period.creator_id == user.id),
+            }
+            for period, likes_count in rows
+        ],
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "pages": max(1, math.ceil(total / limit)),
+        "query_ms": query_ms,
+    }
 
 @router.get(
     "/feed",

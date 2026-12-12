@@ -2,6 +2,7 @@ from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
 from sqlalchemy.sql import func
 from db.base import Base
 
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Index
 
 class Period(Base):
     __tablename__ = "periods"
@@ -17,3 +18,4 @@ class Period(Base):
     created_at = Column(DateTime, server_default=func.now(), nullable=False)
     published_at = Column(DateTime, nullable=True)
     creator_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    __table_args__ = (Index("ix_periods_days_count", "days_count"),)

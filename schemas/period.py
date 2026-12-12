@@ -21,6 +21,13 @@ class PeriodTile(BaseModel):
     likes_count: int
     is_mine: Literal[0, 1]
 
+class PeriodPage(BaseModel):
+    items: list[PeriodTile]
+    total: int
+    page: int
+    limit: int
+    pages: int
+    query_ms: float
 
 class PeriodFeed(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -33,6 +40,19 @@ class PeriodFeed(BaseModel):
     video_url: MediaUrl
     likes_count: int
     is_liked: Literal[0, 1]
+
+class FeedCard(BaseModel):
+    id: int
+    title: str
+    description: str | None
+    order_number: int | None
+    days_count: int | None
+    video_url: MediaUrl
+    likes_count: int
+    is_liked: Literal[0, 1]
+    number: int
+    size: int
+    batch: int
 
 class PeriodDetail(BaseModel):
     model_config = ConfigDict(from_attributes=True)
