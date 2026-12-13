@@ -8,6 +8,8 @@ from api.users import router as users_router
 
 from api.feed import router as feed_router
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(
     title="Periods Catalog API",
     description=(
@@ -21,14 +23,19 @@ app = FastAPI(
     ],
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://tauri.localhost", "tauri://localhost", "http://localhost:1420", "http://localhost:3000", "https://tauri.localhost"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 app.include_router(pages_router, include_in_schema=False)
 app.include_router(periods_router)
 app.include_router(users_router)
-
-app.include_router(periods_router)
 app.include_router(feed_router)
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

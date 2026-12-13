@@ -10,6 +10,7 @@ class Period(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(100), nullable=False)
     description = Column(String(500), nullable=True)
+    description_en = Column(String(120), nullable=True)
     status = Column(String(20), nullable=False, default="draft")
     image_url = Column(String(255), nullable=False)
     video_url = Column(String(255), nullable=False)

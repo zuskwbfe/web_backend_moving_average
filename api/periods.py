@@ -71,6 +71,7 @@ async def list_periods(
                 "title": period.title,
                 "days_count": period.days_count,
                 "image_url": period.image_url,
+                "description_en": period.description_en,
                 "likes_count": likes_count,
                 "is_mine": int(user is not None and period.creator_id == user.id),
             }

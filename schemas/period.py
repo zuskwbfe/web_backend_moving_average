@@ -20,6 +20,7 @@ class PeriodTile(BaseModel):
     image_url: MediaUrl
     likes_count: int
     is_mine: Literal[0, 1]
+    description_en: str | None = None
 
 class PeriodPage(BaseModel):
     items: list[PeriodTile]
@@ -53,6 +54,7 @@ class FeedCard(BaseModel):
     number: int
     size: int
     batch: int
+    description_en: str | None = None
 
 class PeriodDetail(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -64,6 +66,7 @@ class PeriodDetail(BaseModel):
     days_count: int | None
     image_url: MediaUrl
     video_url: MediaUrl
+    description_en: str | None = None
 
 
 class LikeOut(BaseModel):
